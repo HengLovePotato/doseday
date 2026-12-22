@@ -49,7 +49,7 @@ function MedicationCard({ m }: { m: Medication }) {
           </li>
         ))}
       </ul>
-      <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-sm">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-slate-100 pt-3 text-sm">
         <span className="font-medium text-slate-800">{quantity(m.stockQuantity, m.unit)} left</span>
         <span className="text-slate-500">{refillSummary(m.forecast)}</span>
       </div>
