@@ -1,0 +1,1708 @@
+openapi: 3.0.0
+paths:
+  /api/health:
+    get:
+      operationId: HealthController_check
+      parameters: []
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthDto"
+      summary: Liveness and database check, used by Docker health checks.
+      tags:
+        - health
+  /api/auth/register:
+    post:
+      operationId: AuthController_register
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterDto"
+      responses:
+        "201":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponseDto"
+      summary: Create an account and start a session (sets the session cookie).
+      tags:
+        - auth
+  /api/auth/login:
+    post:
+      operationId: AuthController_login
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginDto"
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponseDto"
+      summary: Sign in with email and password (sets the session cookie).
+      tags:
+        - auth
+  /api/auth/logout:
+    post:
+      operationId: AuthController_logout
+      parameters: []
+      responses:
+        "204":
+          description: ""
+      security:
+        - cookie: []
+      summary: End the current session and clear the cookie.
+      tags:
+        - auth
+  /api/auth/session:
+    get:
+      operationId: AuthController_session
+      parameters: []
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionDto"
+      summary: |-
+        The current session's user, or `user: null` when signed out. Public, so the web app can check
+        for a session without provoking a 401.
+      tags:
+        - auth
+  /api/auth/me:
+    get:
+      operationId: AuthController_me
+      parameters: []
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserDto"
+      security:
+        - cookie: []
+      summary: The signed-in user's profile and settings.
+      tags:
+        - auth
+    patch:
+      operationId: AuthController_update
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateProfileDto"
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserDto"
+      security:
+        - cookie: []
+      summary: Update name, time zone or grace window.
+      tags:
+        - auth
+  /api/medications:
+    get:
+      operationId: MedicationsController_list
+      parameters:
+        - name: includeArchived
+          required: false
+          in: query
+          description: Include archived medications.
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MedicationDto"
+      security:
+        - cookie: []
+      summary: Your medications with their schedules and refill forecast.
+      tags:
+        - medications
+    post:
+      operationId: MedicationsController_create
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateMedicationDto"
+      responses:
+        "201":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MedicationDetailDto"
+      security:
+        - cookie: []
+      summary: Add a medication, optionally with its first schedule.
+      tags:
+        - medications
+  /api/medications/{id}:
+    get:
+      operationId: MedicationsController_get
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MedicationDetailDto"
+      security:
+        - cookie: []
+      summary: One medication with schedules, forecast, recent refills and 30-day adherence.
+      tags:
+        - medications
+    patch:
+      operationId: MedicationsController_update
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateMedicationDto"
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MedicationDetailDto"
+      security:
+        - cookie: []
+      summary: Edit details or correct the stock count.
+      tags:
+        - medications
+    delete:
+      operationId: MedicationsController_remove
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "204":
+          description: ""
+      security:
+        - cookie: []
+      summary: Delete permanently, including dose history and refills.
+      tags:
+        - medications
+  /api/medications/{id}/archive:
+    post:
+      operationId: MedicationsController_archive
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MedicationDetailDto"
+      security:
+        - cookie: []
+      summary: Hide from Today and the forecast, keeping history.
+      tags:
+        - medications
+  /api/medications/{id}/restore:
+    post:
+      operationId: MedicationsController_restore
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MedicationDetailDto"
+      security:
+        - cookie: []
+      summary: Bring an archived medication back.
+      tags:
+        - medications
+  /api/medications/{medicationId}/schedules:
+    post:
+      operationId: SchedulesController_create
+      parameters:
+        - name: medicationId
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateScheduleDto"
+      responses:
+        "201":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScheduleDto"
+      security:
+        - cookie: []
+      summary: Add a schedule to a medication.
+      tags:
+        - schedules
+  /api/schedules/{id}:
+    patch:
+      operationId: SchedulesController_update
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateScheduleDto"
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScheduleDto"
+      security:
+        - cookie: []
+      summary: Edit a schedule. Once doses are logged, only the dose amount, end date, limits and instructions can change.
+      tags:
+        - schedules
+    delete:
+      operationId: SchedulesController_remove
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "204":
+          description: ""
+      security:
+        - cookie: []
+      summary: Delete a schedule that has no logged doses.
+      tags:
+        - schedules
+  /api/schedules/{id}/replace:
+    post:
+      operationId: SchedulesController_replace
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateScheduleDto"
+      responses:
+        "201":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScheduleDto"
+      security:
+        - cookie: []
+      summary: End this schedule today and start a new timing tomorrow (keeps past doses intact).
+      tags:
+        - schedules
+  /api/schedules/{id}/end:
+    post:
+      operationId: SchedulesController_end
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EndScheduleResultDto"
+      security:
+        - cookie: []
+      summary: Stop a schedule after today.
+      tags:
+        - schedules
+  /api/today:
+    get:
+      operationId: DosesController_today
+      parameters:
+        - name: date
+          required: false
+          in: query
+          description: Day to show (YYYY-MM-DD in your time zone); defaults to today.
+          schema:
+            pattern: ^\d{4}-\d{2}-\d{2}$
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TodayDto"
+      security:
+        - cookie: []
+      summary: The day's dose timeline, as-needed medications with their limits, and refill alerts.
+      tags:
+        - doses
+  /api/doses/slot:
+    post:
+      operationId: DosesController_slot
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SlotActionDto"
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SlotDto"
+      security:
+        - cookie: []
+      summary: Take, skip or undo a scheduled dose.
+      tags:
+        - doses
+  /api/doses/as-needed:
+    post:
+      operationId: DosesController_asNeeded
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AsNeededDoseDto"
+      responses:
+        "201":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DoseLogDto"
+      security:
+        - cookie: []
+      summary: Log an as-needed dose; refused with 409 when it breaks the 24-hour maximum or minimum gap.
+      tags:
+        - doses
+  /api/doses:
+    get:
+      operationId: DosesController_history
+      parameters:
+        - name: from
+          required: false
+          in: query
+          schema:
+            pattern: ^\d{4}-\d{2}-\d{2}$
+            type: string
+        - name: to
+          required: false
+          in: query
+          schema:
+            pattern: ^\d{4}-\d{2}-\d{2}$
+            type: string
+        - name: medicationId
+          required: false
+          in: query
+          schema:
+            format: uuid
+            type: string
+        - name: limit
+          required: false
+          in: query
+          schema:
+            minimum: 1
+            maximum: 500
+            type: number
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DoseLogDto"
+      security:
+        - cookie: []
+      summary: "Dose history between two dates (default: the last 30 days), newest first."
+      tags:
+        - doses
+  /api/doses/{id}:
+    delete:
+      operationId: DosesController_remove
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "204":
+          description: ""
+      security:
+        - cookie: []
+      summary: Delete a logged dose and return its stock.
+      tags:
+        - doses
+  /api/refills/forecast:
+    get:
+      operationId: RefillsController_forecast
+      parameters: []
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ForecastRowDto"
+      security:
+        - cookie: []
+      summary: When each active medication runs out and when to reorder, most urgent first.
+      tags:
+        - refills
+  /api/medications/{medicationId}/refills:
+    get:
+      operationId: RefillsController_list
+      parameters:
+        - name: medicationId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RefillDto"
+      security:
+        - cookie: []
+      summary: Refill history for a medication, newest first.
+      tags:
+        - refills
+    post:
+      operationId: RefillsController_create
+      parameters:
+        - name: medicationId
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateRefillDto"
+      responses:
+        "201":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RefillResultDto"
+      security:
+        - cookie: []
+      summary: Record a refill; its quantity is added to stock.
+      tags:
+        - refills
+  /api/refills/{id}:
+    delete:
+      operationId: RefillsController_remove
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "204":
+          description: ""
+      security:
+        - cookie: []
+      summary: Remove a mistaken refill; its quantity is taken back out of stock.
+      tags:
+        - refills
+  /api/insights/adherence:
+    get:
+      operationId: InsightsController_adherence
+      parameters:
+        - name: days
+          required: false
+          in: query
+          description: "Window length in days: 7, 30 or 90 (default 30)."
+          schema:
+            type: number
+            enum:
+              - 7
+              - 30
+              - 90
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdherenceDto"
+      security:
+        - cookie: []
+      summary: Adherence per day and per medication over 7, 30 or 90 days, with streaks.
+      tags:
+        - insights
+info:
+  title: Doseday API
+  description: 'Medication schedules, dose logging, adherence and refill forecasts. Authenticate with the session cookie set by /auth/login or with `Authorization: Bearer <token>`. Errors use `{ "error": { "code", "message", "details" } }`.'
+  version: 0.1.0
+  contact: {}
+tags: []
+servers: []
+components:
+  securitySchemes:
+    cookie:
+      type: apiKey
+      in: cookie
+      name: doseday_session
+    bearer:
+      scheme: bearer
+      bearerFormat: JWT
+      type: http
+  schemas:
+    HealthDto:
+      type: object
+      properties: {}
+    RegisterDto:
+      type: object
+      properties:
+        email:
+          type: string
+          description: Sign-in email; stored lower-case.
+          maxLength: 254
+          format: email
+        password:
+          type: string
+          description: At least 8 characters.
+          minLength: 8
+          maxLength: 128
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 60
+        timezone:
+          type: string
+          description: IANA time zone, e.g. "Asia/Kuala_Lumpur". Defaults to UTC.
+          maxLength: 64
+      required:
+        - email
+        - password
+        - displayName
+    UserDto:
+      type: object
+      properties:
+        id:
+          type: string
+        email:
+          type: string
+        displayName:
+          type: string
+        timezone:
+          type: string
+        graceMinutes:
+          type: number
+        createdAt:
+          type: string
+      required:
+        - id
+        - email
+        - displayName
+        - timezone
+        - graceMinutes
+        - createdAt
+    AuthResponseDto:
+      type: object
+      properties:
+        user:
+          $ref: "#/components/schemas/UserDto"
+        token:
+          type: string
+          description: "The session token, for API clients that send `Authorization: Bearer`. Browsers use the cookie."
+        expiresAt:
+          type: string
+      required:
+        - user
+        - token
+        - expiresAt
+    LoginDto:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 1
+          maxLength: 128
+      required:
+        - email
+        - password
+    SessionDto:
+      type: object
+      properties:
+        user:
+          nullable: true
+          description: Null when there is no valid session.
+          type: object
+          allOf:
+            - $ref: "#/components/schemas/UserDto"
+      required:
+        - user
+    UpdateProfileDto:
+      type: object
+      properties:
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 60
+        timezone:
+          type: string
+          description: IANA time zone used to decide what "today" means.
+          maxLength: 64
+        graceMinutes:
+          type: number
+          description: Minutes after a dose time during which it still counts as on time (0–720).
+          minimum: 0
+          maximum: 720
+    ScheduleDto:
+      type: object
+      properties:
+        id:
+          type: string
+        medicationId:
+          type: string
+        kind:
+          enum:
+            - DAILY
+            - WEEKLY
+            - INTERVAL
+            - AS_NEEDED
+          type: string
+        times:
+          type: array
+          items:
+            type: string
+        daysOfWeek:
+          type: array
+          items:
+            type: number
+        intervalDays:
+          type: number
+          nullable: true
+        doseAmount:
+          type: number
+        startDate:
+          type: string
+        endDate:
+          type: string
+          nullable: true
+        maxPerDay:
+          type: number
+          nullable: true
+        minHoursBetween:
+          type: number
+          nullable: true
+        instructions:
+          type: string
+          nullable: true
+        hasHistory:
+          type: boolean
+          description: True once any dose has been logged against it; its timing can then only change via replace.
+        activeToday:
+          type: boolean
+          description: True when today falls between the start and end dates.
+      required:
+        - id
+        - medicationId
+        - kind
+        - times
+        - daysOfWeek
+        - intervalDays
+        - doseAmount
+        - startDate
+        - endDate
+        - maxPerDay
+        - minHoursBetween
+        - instructions
+        - hasHistory
+        - activeToday
+    RefillForecastDto:
+      type: object
+      properties:
+        stock:
+          type: number
+        dailyUse:
+          type: number
+          description: Average planned units per day over the next 28 days.
+        daysLeft:
+          type: number
+          nullable: true
+        runsOutOn:
+          type: string
+          nullable: true
+        refillBy:
+          type: string
+          nullable: true
+        status:
+          type: string
+          description: no_schedule · out · refill_now · soon · ok
+          enum:
+            - no_schedule
+            - out
+            - refill_now
+            - soon
+            - ok
+      required:
+        - stock
+        - dailyUse
+        - daysLeft
+        - runsOutOn
+        - refillBy
+        - status
+    MedicationDto:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        strength:
+          type: string
+          nullable: true
+        form:
+          type: string
+          enum: &a1
+            - TABLET
+            - CAPSULE
+            - LIQUID
+            - INJECTION
+            - INHALER
+            - DROPS
+            - CREAM
+            - PATCH
+            - POWDER
+            - OTHER
+        unit:
+          type: string
+        stockQuantity:
+          type: number
+        refillLeadDays:
+          type: number
+        colour:
+          type: string
+        notes:
+          type: string
+          nullable: true
+        archivedAt:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+        schedules:
+          type: array
+          items:
+            $ref: "#/components/schemas/ScheduleDto"
+        forecast:
+          nullable: true
+          type: object
+          allOf:
+            - $ref: "#/components/schemas/RefillForecastDto"
+      required:
+        - id
+        - name
+        - strength
+        - form
+        - unit
+        - stockQuantity
+        - refillLeadDays
+        - colour
+        - notes
+        - archivedAt
+        - createdAt
+        - schedules
+        - forecast
+    CreateScheduleDto:
+      type: object
+      properties:
+        kind:
+          description: DAILY, WEEKLY (on daysOfWeek), INTERVAL (every intervalDays) or AS_NEEDED.
+          enum: &a3
+            - DAILY
+            - WEEKLY
+            - INTERVAL
+            - AS_NEEDED
+          type: string
+        times:
+          description: Local "HH:MM" times (not used for AS_NEEDED).
+          maxItems: 12
+          type: array
+          items:
+            type: string
+        daysOfWeek:
+          description: ISO weekdays 1 (Mon) – 7 (Sun), for WEEKLY.
+          maxItems: 7
+          type: array
+          items:
+            type: number
+            maximum: 7
+            minimum: 1
+        intervalDays:
+          type: number
+          nullable: true
+          description: Repeat every N days (2–365), for INTERVAL.
+          minimum: 2
+          maximum: 365
+        doseAmount:
+          type: number
+          description: Units per dose, e.g. 1 tablet or 2.5 ml.
+          minimum: 0.01
+          maximum: 9999
+        startDate:
+          type: string
+          description: First day (YYYY-MM-DD); defaults to today in your time zone.
+        endDate:
+          type: string
+          nullable: true
+          description: Inclusive last day (YYYY-MM-DD) for a fixed course; omit for ongoing.
+        maxPerDay:
+          type: number
+          nullable: true
+          description: "AS_NEEDED: most doses in any 24 hours (1–24)."
+          minimum: 1
+          maximum: 24
+        minHoursBetween:
+          type: number
+          nullable: true
+          description: "AS_NEEDED: minimum hours between doses (0–72)."
+          minimum: 0
+          maximum: 72
+        instructions:
+          type: string
+          nullable: true
+          maxLength: 200
+      required:
+        - kind
+        - doseAmount
+    CreateMedicationDto:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        strength:
+          type: string
+          nullable: true
+          description: e.g. "500 mg" or "10 mg/5 ml".
+          maxLength: 40
+        form:
+          type: string
+          enum: &a2
+            - TABLET
+            - CAPSULE
+            - LIQUID
+            - INJECTION
+            - INHALER
+            - DROPS
+            - CREAM
+            - PATCH
+            - POWDER
+            - OTHER
+        unit:
+          type: string
+          description: What one counted unit is called (tablet, ml, puff…).
+          minLength: 1
+          maxLength: 20
+        stockQuantity:
+          type: number
+          description: Units on hand now.
+          minimum: 0
+          maximum: 100000
+        refillLeadDays:
+          type: number
+          description: Days before running out to reorder (0–90).
+          minimum: 0
+          maximum: 90
+        colour:
+          type: string
+          description: "Chip colour as #rrggbb."
+          pattern: ^#[0-9a-f]{6}$
+        notes:
+          type: string
+          nullable: true
+          maxLength: 1000
+        schedule:
+          description: Optional first schedule, created in the same transaction.
+          allOf:
+            - $ref: "#/components/schemas/CreateScheduleDto"
+      required:
+        - name
+    RefillDto:
+      type: object
+      properties:
+        id:
+          type: string
+        medicationId:
+          type: string
+        quantity:
+          type: number
+        refilledOn:
+          type: string
+        note:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+      required:
+        - id
+        - medicationId
+        - quantity
+        - refilledOn
+        - note
+        - createdAt
+    MedicationAdherenceDto:
+      type: object
+      properties:
+        due:
+          type: number
+          description: Settled doses due in the last 30 days.
+        taken:
+          type: number
+        onTime:
+          type: number
+        skipped:
+          type: number
+        missed:
+          type: number
+        rate:
+          type: number
+          nullable: true
+      required:
+        - due
+        - taken
+        - onTime
+        - skipped
+        - missed
+        - rate
+    MedicationDetailDto:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        strength:
+          type: string
+          nullable: true
+        form:
+          enum: *a1
+          type: string
+        unit:
+          type: string
+        stockQuantity:
+          type: number
+        refillLeadDays:
+          type: number
+        colour:
+          type: string
+        notes:
+          type: string
+          nullable: true
+        archivedAt:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+        schedules:
+          type: array
+          items:
+            $ref: "#/components/schemas/ScheduleDto"
+        forecast:
+          nullable: true
+          type: object
+          allOf:
+            - $ref: "#/components/schemas/RefillForecastDto"
+        refills:
+          type: array
+          items:
+            $ref: "#/components/schemas/RefillDto"
+        adherence30:
+          $ref: "#/components/schemas/MedicationAdherenceDto"
+      required:
+        - id
+        - name
+        - strength
+        - form
+        - unit
+        - stockQuantity
+        - refillLeadDays
+        - colour
+        - notes
+        - archivedAt
+        - createdAt
+        - schedules
+        - forecast
+        - refills
+        - adherence30
+    UpdateMedicationDto:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        strength:
+          type: string
+          nullable: true
+          maxLength: 40
+        form:
+          type: string
+          enum: *a2
+        unit:
+          type: string
+          minLength: 1
+          maxLength: 20
+        stockQuantity:
+          type: number
+          description: Corrects the stock count after counting what is actually left.
+          minimum: 0
+          maximum: 100000
+        refillLeadDays:
+          type: number
+          minimum: 0
+          maximum: 90
+        colour:
+          type: string
+          pattern: ^#[0-9a-f]{6}$
+        notes:
+          type: string
+          nullable: true
+          maxLength: 1000
+    UpdateScheduleDto:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum: *a3
+        times:
+          maxItems: 12
+          type: array
+          items:
+            type: string
+        daysOfWeek:
+          maxItems: 7
+          type: array
+          items:
+            type: number
+            maximum: 7
+            minimum: 1
+        intervalDays:
+          type: number
+          nullable: true
+          minimum: 2
+          maximum: 365
+        doseAmount:
+          type: number
+          minimum: 0.01
+          maximum: 9999
+        startDate:
+          type: string
+        endDate:
+          type: string
+          nullable: true
+        maxPerDay:
+          type: number
+          nullable: true
+          minimum: 1
+          maximum: 24
+        minHoursBetween:
+          type: number
+          nullable: true
+          minimum: 0
+          maximum: 72
+        instructions:
+          type: string
+          nullable: true
+          maxLength: 200
+    EndScheduleResultDto:
+      type: object
+      properties: {}
+    TodaySummaryDto:
+      type: object
+      properties:
+        total:
+          type: number
+        taken:
+          type: number
+        skipped:
+          type: number
+        missed:
+          type: number
+        due:
+          type: number
+        upcoming:
+          type: number
+      required:
+        - total
+        - taken
+        - skipped
+        - missed
+        - due
+        - upcoming
+    SlotLogDto:
+      type: object
+      properties:
+        id:
+          type: string
+        status:
+          type: string
+          enum:
+            - TAKEN
+            - SKIPPED
+        takenAt:
+          type: string
+          nullable: true
+        note:
+          type: string
+          nullable: true
+      required:
+        - id
+        - status
+        - takenAt
+        - note
+    SlotDto:
+      type: object
+      properties:
+        scheduleId:
+          type: string
+        medicationId:
+          type: string
+        medicationName:
+          type: string
+        strength:
+          type: string
+          nullable: true
+        colour:
+          type: string
+        unit:
+          type: string
+        amount:
+          type: number
+        time:
+          type: string
+          description: Local wall-clock time "HH:MM".
+        scheduledFor:
+          type: string
+        status:
+          description: upcoming · due · taken · taken_late · skipped · missed
+          enum:
+            - upcoming
+            - due
+            - taken
+            - taken_late
+            - skipped
+            - missed
+          type: string
+        instructions:
+          type: string
+          nullable: true
+        log:
+          nullable: true
+          type: object
+          allOf:
+            - $ref: "#/components/schemas/SlotLogDto"
+        canLog:
+          type: boolean
+          description: Whether this slot can be taken, skipped or undone now.
+      required:
+        - scheduleId
+        - medicationId
+        - medicationName
+        - strength
+        - colour
+        - unit
+        - amount
+        - time
+        - scheduledFor
+        - status
+        - instructions
+        - log
+        - canLog
+    DoseLogDto:
+      type: object
+      properties:
+        id:
+          type: string
+        medicationId:
+          type: string
+        medicationName:
+          type: string
+        colour:
+          type: string
+        unit:
+          type: string
+        scheduleId:
+          type: string
+          nullable: true
+        scheduledFor:
+          type: string
+          nullable: true
+          description: Null for as-needed doses.
+        status:
+          enum:
+            - TAKEN
+            - SKIPPED
+          type: string
+        takenAt:
+          type: string
+          nullable: true
+        amount:
+          type: number
+        note:
+          type: string
+          nullable: true
+        asNeeded:
+          type: boolean
+          description: True for as-needed doses.
+      required:
+        - id
+        - medicationId
+        - medicationName
+        - colour
+        - unit
+        - scheduleId
+        - scheduledFor
+        - status
+        - takenAt
+        - amount
+        - note
+        - asNeeded
+    AsNeededDto:
+      type: object
+      properties:
+        scheduleId:
+          type: string
+        medicationId:
+          type: string
+        medicationName:
+          type: string
+        strength:
+          type: string
+          nullable: true
+        colour:
+          type: string
+        unit:
+          type: string
+        amount:
+          type: number
+        maxPerDay:
+          type: number
+        minHoursBetween:
+          type: number
+        instructions:
+          type: string
+          nullable: true
+        takenInLast24h:
+          type: number
+        lastTakenAt:
+          type: string
+          nullable: true
+        allowedNow:
+          type: boolean
+        nextAllowedAt:
+          type: string
+          nullable: true
+        todaysDoses:
+          description: As-needed doses taken on the selected day.
+          type: array
+          items:
+            $ref: "#/components/schemas/DoseLogDto"
+      required:
+        - scheduleId
+        - medicationId
+        - medicationName
+        - strength
+        - colour
+        - unit
+        - amount
+        - maxPerDay
+        - minHoursBetween
+        - instructions
+        - takenInLast24h
+        - lastTakenAt
+        - allowedNow
+        - nextAllowedAt
+        - todaysDoses
+    RefillAlertDto:
+      type: object
+      properties:
+        medicationId:
+          type: string
+        medicationName:
+          type: string
+        forecast:
+          $ref: "#/components/schemas/RefillForecastDto"
+      required:
+        - medicationId
+        - medicationName
+        - forecast
+    TodayDto:
+      type: object
+      properties:
+        date:
+          type: string
+        today:
+          type: string
+          description: The user's "today", for comparing with `date`.
+        timezone:
+          type: string
+        summary:
+          $ref: "#/components/schemas/TodaySummaryDto"
+        slots:
+          type: array
+          items:
+            $ref: "#/components/schemas/SlotDto"
+        asNeeded:
+          type: array
+          items:
+            $ref: "#/components/schemas/AsNeededDto"
+        refillAlerts:
+          type: array
+          items:
+            $ref: "#/components/schemas/RefillAlertDto"
+      required:
+        - date
+        - today
+        - timezone
+        - summary
+        - slots
+        - asNeeded
+        - refillAlerts
+    SlotActionDto:
+      type: object
+      properties:
+        scheduleId:
+          type: string
+          format: uuid
+        scheduledFor:
+          type: string
+          description: The slot's instant exactly as returned by GET /today (ISO 8601).
+        action:
+          type: string
+          description: take · skip · undo
+          enum:
+            - take
+            - skip
+            - undo
+        takenAt:
+          type: string
+          description: When it was actually taken (defaults to now). Only for take.
+        note:
+          type: string
+          maxLength: 200
+      required:
+        - scheduleId
+        - scheduledFor
+        - action
+    AsNeededDoseDto:
+      type: object
+      properties:
+        scheduleId:
+          type: string
+          description: The medication's AS_NEEDED schedule.
+          format: uuid
+        takenAt:
+          type: string
+          description: Defaults to now; can be back-dated up to 30 days.
+        amount:
+          type: number
+          description: Defaults to the schedule's dose amount.
+          minimum: 0.01
+          maximum: 9999
+        note:
+          type: string
+          maxLength: 200
+      required:
+        - scheduleId
+    ForecastRowDto:
+      type: object
+      properties:
+        medicationId:
+          type: string
+        name:
+          type: string
+        strength:
+          type: string
+          nullable: true
+        unit:
+          type: string
+        colour:
+          type: string
+        refillLeadDays:
+          type: number
+        forecast:
+          $ref: "#/components/schemas/RefillForecastDto"
+      required:
+        - medicationId
+        - name
+        - strength
+        - unit
+        - colour
+        - refillLeadDays
+        - forecast
+    CreateRefillDto:
+      type: object
+      properties:
+        quantity:
+          type: number
+          description: Units added to stock.
+          minimum: 0.01
+          maximum: 100000
+        refilledOn:
+          type: string
+          description: Date of the refill (YYYY-MM-DD); defaults to today.
+          pattern: ^\d{4}-\d{2}-\d{2}$
+        note:
+          type: string
+          maxLength: 200
+      required:
+        - quantity
+    RefillResultDto:
+      type: object
+      properties:
+        refill:
+          $ref: "#/components/schemas/RefillDto"
+        stockQuantity:
+          type: number
+          description: Stock after the refill.
+      required:
+        - refill
+        - stockQuantity
+    TallyDto:
+      type: object
+      properties:
+        due:
+          type: number
+          description: "Settled doses: taken + skipped + missed."
+        taken:
+          type: number
+        onTime:
+          type: number
+          description: Taken within the grace window.
+        skipped:
+          type: number
+        missed:
+          type: number
+        pending:
+          type: number
+          description: Still inside their window with nothing logged (not in `due`).
+        rate:
+          type: number
+          nullable: true
+          description: taken / due (0–1), or null when nothing was due.
+      required:
+        - due
+        - taken
+        - onTime
+        - skipped
+        - missed
+        - pending
+        - rate
+    DayAdherenceDto:
+      type: object
+      properties:
+        due:
+          type: number
+          description: "Settled doses: taken + skipped + missed."
+        taken:
+          type: number
+        onTime:
+          type: number
+          description: Taken within the grace window.
+        skipped:
+          type: number
+        missed:
+          type: number
+        pending:
+          type: number
+          description: Still inside their window with nothing logged (not in `due`).
+        rate:
+          type: number
+          nullable: true
+          description: taken / due (0–1), or null when nothing was due.
+        date:
+          type: string
+        status:
+          type: string
+          description: none · pending · complete · partial · missed
+          enum:
+            - none
+            - missed
+            - pending
+            - complete
+            - partial
+      required:
+        - due
+        - taken
+        - onTime
+        - skipped
+        - missed
+        - pending
+        - rate
+        - date
+        - status
+    MedicationAdherenceRowDto:
+      type: object
+      properties:
+        due:
+          type: number
+          description: "Settled doses: taken + skipped + missed."
+        taken:
+          type: number
+        onTime:
+          type: number
+          description: Taken within the grace window.
+        skipped:
+          type: number
+        missed:
+          type: number
+        pending:
+          type: number
+          description: Still inside their window with nothing logged (not in `due`).
+        rate:
+          type: number
+          nullable: true
+          description: taken / due (0–1), or null when nothing was due.
+        medicationId:
+          type: string
+        name:
+          type: string
+        colour:
+          type: string
+      required:
+        - due
+        - taken
+        - onTime
+        - skipped
+        - missed
+        - pending
+        - rate
+        - medicationId
+        - name
+        - colour
+    AdherenceDto:
+      type: object
+      properties:
+        from:
+          type: string
+        to:
+          type: string
+        days:
+          type: number
+        totals:
+          $ref: "#/components/schemas/TallyDto"
+        daily:
+          type: array
+          items:
+            $ref: "#/components/schemas/DayAdherenceDto"
+        medications:
+          type: array
+          items:
+            $ref: "#/components/schemas/MedicationAdherenceRowDto"
+        currentStreak:
+          type: number
+          description: Consecutive complete days ending today (looks back up to 180 days).
+        longestStreak:
+          type: number
+          description: Longest run of complete days in the last 180 days.
+      required:
+        - from
+        - to
+        - days
+        - totals
+        - daily
+        - medications
+        - currentStreak
+        - longestStreak

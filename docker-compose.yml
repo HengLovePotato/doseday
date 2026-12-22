@@ -1,0 +1,44 @@
+# One-command local stack: PostgreSQL, the API (migrates and seeds demo data on start) and the web
+# app on http://localhost:8080.  docker compose up --build
+name: doseday
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: doseday
+      POSTGRES_PASSWORD: doseday
+      POSTGRES_DB: doseday
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U doseday']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    environment:
+      DATABASE_URL: postgresql://doseday:doseday@db:5432/doseday
+      PORT: '3000'
+      COOKIE_SECURE: 'false'
+      SEED_DEMO: ${SEED_DEMO:-true}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    ports:
+      - '${WEB_PORT:-8080}:80'
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  db-data:
