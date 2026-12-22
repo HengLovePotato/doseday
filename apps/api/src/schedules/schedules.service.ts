@@ -128,7 +128,9 @@ export class SchedulesService {
         minHoursBetween: num(current.minHoursBetween),
         instructions: current.instructions,
       };
-      const merged: CreateScheduleDto = { ...currentDto, ...dto };
+      // DTO instances carry every declared field, unset ones as undefined: drop those before merging.
+      const changes = Object.fromEntries(Object.entries(dto).filter(([, v]) => v !== undefined));
+      const merged: CreateScheduleDto = { ...currentDto, ...changes };
 
       if (hasHistory) {
         const changed = STRUCTURAL.filter(
