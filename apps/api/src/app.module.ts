@@ -4,7 +4,10 @@ import { AuthModule } from './auth/auth.module.js';
 import type { AppConfig } from './config/config.js';
 import { APP_CONFIG } from './config/tokens.js';
 import { HealthController } from './health/health.controller.js';
+import { MedicationsModule } from './medications/medications.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
+import { RefillsModule } from './refills/refills.module.js';
+import { SchedulesModule } from './schedules/schedules.module.js';
 
 @Module({})
 export class AppModule {
@@ -17,6 +20,9 @@ export class AppModule {
         ThrottlerModule.forRoot([{ name: 'auth', ttl: 60_000, limit: config.authRateLimit }]),
         PrismaModule,
         AuthModule,
+        MedicationsModule,
+        SchedulesModule,
+        RefillsModule,
       ],
       controllers: [HealthController],
       providers: [{ provide: APP_CONFIG, useValue: config }],
