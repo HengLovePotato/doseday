@@ -143,7 +143,7 @@ export function MedicationForm({
               id="med-stock"
               type="number"
               min={0}
-              step={0.5}
+              step="any"
               className="input"
               value={stock}
               onChange={(e) => setStock(e.target.value)}

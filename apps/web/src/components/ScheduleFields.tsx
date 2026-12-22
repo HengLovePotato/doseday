@@ -194,7 +194,7 @@ export function ScheduleFields({
             id={id('dose')}
             type="number"
             min={0.01}
-            step={0.25}
+            step="any"
             className="input"
             value={value.doseAmount}
             onChange={(e) => set('doseAmount', e.target.value)}

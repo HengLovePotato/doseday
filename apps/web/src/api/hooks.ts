@@ -38,7 +38,7 @@ function useInvalidateAll() {
 export const useMe = () =>
   useQuery({
     queryKey: keys.me,
-    queryFn: () => api<User>('/auth/me'),
+    queryFn: async () => (await api<{ user: User | null }>('/auth/session')).user,
     retry: false,
     staleTime: 5 * 60_000,
   });

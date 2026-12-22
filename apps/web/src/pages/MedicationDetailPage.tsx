@@ -160,7 +160,7 @@ function RefillPanel({ medication, today }: { medication: MedicationDetail; toda
             id="refill-qty"
             type="number"
             min={0.01}
-            step={1}
+            step="any"
             className="input"
             value={quantityText}
             onChange={(e) => setQuantity(e.target.value)}
@@ -230,7 +230,7 @@ function RefillPanel({ medication, today }: { medication: MedicationDetail; toda
             id="stock-count"
             type="number"
             min={0}
-            step={0.5}
+            step="any"
             className="input w-40"
             value={count}
             onChange={(e) => setCount(e.target.value)}
