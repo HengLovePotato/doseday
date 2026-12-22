@@ -1,0 +1,188 @@
+// Doseday data model: the single source of truth for Prisma Client types.
+//
+// The SQL migrations in prisma/migrations (Prisma's folder format) are written by hand and add what
+// Prisma's schema language cannot express: CHECK constraints (dose amounts, HH:MM times, weekday
+// numbers, schedule-kind rules), a case-insensitive unique index and a partial index. A test compares this file with the
+// migrated database so the two cannot drift. See docs/DATABASE.md and docs/adr/0002.
+
+generator client {
+  provider              = "prisma-client"
+  output                = "../src/generated/prisma"
+  moduleFormat          = "esm"
+  importFileExtension   = "js"
+  generatedFileExtension = "ts"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// How a medicine is taken; used for labels and icons only.
+enum MedicationForm {
+  TABLET
+  CAPSULE
+  LIQUID
+  INJECTION
+  INHALER
+  DROPS
+  CREAM
+  PATCH
+  POWDER
+  OTHER
+
+  @@map("medication_form")
+}
+
+/// DAILY: every day at `times`. WEEKLY: on `days_of_week` at `times`.
+/// INTERVAL: every `interval_days` days from `start_date` at `times`.
+/// AS_NEEDED: no fixed times, limited by `max_per_day` and `min_hours_between`.
+enum ScheduleKind {
+  DAILY
+  WEEKLY
+  INTERVAL
+  AS_NEEDED
+
+  @@map("schedule_kind")
+}
+
+enum DoseStatus {
+  TAKEN
+  SKIPPED
+
+  @@map("dose_status")
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  displayName  String   @map("display_name")
+  /// IANA time zone used to decide what "today" means for this user.
+  timezone     String   @default("UTC")
+  /// Minutes after a scheduled time during which a dose still counts as on time.
+  graceMinutes Int      @default(60) @map("grace_minutes")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  sessions    Session[]
+  medications Medication[]
+  doseLogs    DoseLog[]
+
+  @@map("users")
+}
+
+model Session {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  /// SHA-256 of the opaque token; the token itself is never stored.
+  tokenHash  String   @unique @map("token_hash")
+  expiresAt  DateTime @map("expires_at") @db.Timestamptz(3)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  lastUsedAt DateTime @default(now()) @map("last_used_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model Medication {
+  id            String         @id @default(uuid()) @db.Uuid
+  userId        String         @map("user_id") @db.Uuid
+  name          String
+  /// Free text such as "500 mg" or "10 mg/5 ml".
+  strength      String?
+  form          MedicationForm @default(TABLET)
+  /// What one counted unit is called: tablet, capsule, ml, puff…
+  unit          String         @default("tablet")
+  /// Units on hand. Taking a dose subtracts from it; refills add to it.
+  stockQuantity Decimal        @default(0) @map("stock_quantity") @db.Decimal(10, 2)
+  /// Days before running out that a refill should be ordered.
+  refillLeadDays Int           @default(7) @map("refill_lead_days")
+  /// #rrggbb colour for the medication chip.
+  colour        String         @default("#0f766e")
+  notes         String?
+  archivedAt    DateTime?      @map("archived_at") @db.Timestamptz(3)
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  schedules Schedule[]
+  doseLogs  DoseLog[]
+  refills   Refill[]
+
+  // Names are unique per user, case-insensitively: an expression index in the migration.
+  @@index([userId, archivedAt])
+  @@map("medications")
+}
+
+model Schedule {
+  id              String       @id @default(uuid()) @db.Uuid
+  medicationId    String       @map("medication_id") @db.Uuid
+  kind            ScheduleKind
+  /// Local wall-clock times "HH:MM", sorted. Empty for AS_NEEDED.
+  times           String[]     @default([])
+  /// ISO weekdays 1 (Mon) – 7 (Sun). Only for WEEKLY.
+  daysOfWeek      Int[]        @default([]) @map("days_of_week")
+  /// Only for INTERVAL.
+  intervalDays    Int?         @map("interval_days")
+  /// Units per dose.
+  doseAmount      Decimal      @default(1) @map("dose_amount") @db.Decimal(8, 2)
+  startDate       DateTime     @map("start_date") @db.Date
+  /// Inclusive last day; null means ongoing.
+  endDate         DateTime?    @map("end_date") @db.Date
+  /// AS_NEEDED limits.
+  maxPerDay       Int?         @map("max_per_day")
+  minHoursBetween Decimal?     @map("min_hours_between") @db.Decimal(4, 1)
+  instructions    String?
+  createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  medication Medication @relation(fields: [medicationId], references: [id], onDelete: Cascade)
+  doseLogs   DoseLog[]
+
+  @@index([medicationId])
+  @@map("schedules")
+}
+
+model DoseLog {
+  id           String     @id @default(uuid()) @db.Uuid
+  userId       String     @map("user_id") @db.Uuid
+  medicationId String     @map("medication_id") @db.Uuid
+  scheduleId   String?    @map("schedule_id") @db.Uuid
+  /// The scheduled slot this log answers (UTC instant). Null for as-needed doses.
+  scheduledFor DateTime?  @map("scheduled_for") @db.Timestamptz(3)
+  status       DoseStatus
+  /// When the dose was actually taken. Null when skipped.
+  takenAt      DateTime?  @map("taken_at") @db.Timestamptz(3)
+  amount       Decimal    @db.Decimal(8, 2)
+  /// Units actually removed from stock, so undo puts back exactly that much.
+  stockDeducted Decimal   @default(0) @map("stock_deducted") @db.Decimal(8, 2)
+  note         String?
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  medication Medication @relation(fields: [medicationId], references: [id], onDelete: Cascade)
+  schedule   Schedule?  @relation(fields: [scheduleId], references: [id], onDelete: NoAction)
+
+  @@unique([scheduleId, scheduledFor])
+  @@index([userId, takenAt])
+  @@index([userId, scheduledFor])
+  @@index([medicationId, takenAt])
+  @@map("dose_logs")
+}
+
+model Refill {
+  id           String   @id @default(uuid()) @db.Uuid
+  medicationId String   @map("medication_id") @db.Uuid
+  quantity     Decimal  @db.Decimal(10, 2)
+  refilledOn   DateTime @map("refilled_on") @db.Date
+  note         String?
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  medication Medication @relation(fields: [medicationId], references: [id], onDelete: Cascade)
+
+  @@index([medicationId, refilledOn])
+  @@map("refills")
+}
