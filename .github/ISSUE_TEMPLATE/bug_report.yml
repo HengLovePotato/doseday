@@ -1,0 +1,40 @@
+name: Bug report
+description: Something in Doseday doesn't work as described.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for reporting! Please don't include real medication details or personal health information.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Sign in as aisha@doseday.app
+        2. Open Today
+        3. …
+    validations:
+      required: true
+  - type: input
+    id: timezone
+    attributes:
+      label: Time zone set in Doseday
+      description: Many dose and day-boundary issues depend on it.
+      placeholder: Asia/Kuala_Lumpur
+  - type: dropdown
+    id: where
+    attributes:
+      label: How are you running it?
+      options: [docker compose, local npm run dev, other]
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or screenshots
+      render: shell

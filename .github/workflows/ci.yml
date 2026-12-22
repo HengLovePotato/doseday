@@ -1,0 +1,98 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  DATABASE_URL: postgresql://doseday:doseday@localhost:5432/doseday
+  TEST_DATABASE_URL: postgresql://doseday:doseday@localhost:5432/doseday_test
+  BCRYPT_ROUNDS: '4'
+
+jobs:
+  check:
+    name: Lint, typecheck, migrate, test, build, e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: doseday
+          POSTGRES_PASSWORD: doseday
+          POSTGRES_DB: doseday
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U doseday" --health-interval 5s --health-timeout 3s --health-retries 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Install (also generates the Prisma Client)
+        run: npm ci
+      - name: Create the test database
+        run: PGPASSWORD=doseday psql -h localhost -U doseday -d doseday -c 'CREATE DATABASE doseday_test'
+      - name: Lint
+        run: npm run lint
+      - name: Check formatting
+        run: npm run format:check
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Check docs/openapi.yaml is up to date
+        run: npm run openapi:export && git diff --exit-code -- docs/openapi.yaml
+      - name: Migrate
+        run: npm run db:migrate
+      - name: Unit, integration (incl. schema drift) and component tests
+        run: npm test
+      - name: Build
+        run: npm run build
+      - name: Seed demo data
+        run: npm run db:seed
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+      - name: End-to-end tests (desktop + mobile)
+        run: npm run test:e2e
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report
+          retention-days: 7
+
+  docker:
+    name: Docker images
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: docker/setup-buildx-action@v3
+      - name: Build API image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/api/Dockerfile
+          push: false
+          tags: doseday-api:ci
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,mode=max,scope=api
+      - name: Build web image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/web/Dockerfile
+          push: false
+          tags: doseday-web:ci
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,mode=max,scope=web
