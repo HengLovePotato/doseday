@@ -87,3 +87,8 @@ export class AuthResponseDto {
   token: string;
   expiresAt: string;
 }
+
+export class SessionDto {
+  /** Null when there is no valid session. */
+  user: UserDto | null;
+}

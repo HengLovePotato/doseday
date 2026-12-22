@@ -294,17 +294,15 @@ export class DosesService {
       const next = transition(existing?.status ?? null, dto.action);
       const note = dto.note?.trim() || null;
       let log: DoseLog | null;
-      let stock = medication.stockQuantity;
+      const stock = medication.stockQuantity;
 
       if (next === null) {
         // undo
         if (existing!.status === 'TAKEN' && toHundredths(existing!.stockDeducted) > 0) {
-          stock = (
-            await tx.medication.update({
-              where: { id: medication.id },
-              data: { stockQuantity: { increment: existing!.stockDeducted } },
-            })
-          ).stockQuantity;
+          await tx.medication.update({
+            where: { id: medication.id },
+            data: { stockQuantity: { increment: existing!.stockDeducted } },
+          });
         }
         await tx.doseLog.delete({ where: { id: existing!.id } });
         log = null;

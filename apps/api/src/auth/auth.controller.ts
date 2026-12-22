@@ -6,6 +6,7 @@ import {
   Inject,
   Patch,
   Post,
+  Req,
   Res,
   UseGuards,
 } from '@nestjs/common';
@@ -14,8 +15,15 @@ import { ThrottlerGuard } from '@nestjs/throttler';
 import type { CookieOptions, Response } from 'express';
 import type { AppConfig } from '../config/config.js';
 import { APP_CONFIG } from '../config/tokens.js';
-import { type AuthUser, CurrentUser, Public } from '../common/current-user.js';
-import { AuthResponseDto, LoginDto, RegisterDto, UpdateProfileDto, UserDto } from './auth.dto.js';
+import { type AuthUser, type AuthedRequest, CurrentUser, Public } from '../common/current-user.js';
+import {
+  AuthResponseDto,
+  LoginDto,
+  RegisterDto,
+  SessionDto,
+  UpdateProfileDto,
+  UserDto,
+} from './auth.dto.js';
 import { AuthService } from './auth.service.js';
 import { SESSION_COOKIE } from './tokens.js';
 
@@ -74,6 +82,16 @@ export class AuthController {
   ): Promise<void> {
     await this.auth.logout(user.sessionId);
     res.clearCookie(SESSION_COOKIE, this.cookieOptions());
+  }
+
+  /**
+   * The current session's user, or `user: null` when signed out. Public, so the web app can check
+   * for a session without provoking a 401.
+   */
+  @Public()
+  @Get('session')
+  async session(@Req() req: AuthedRequest): Promise<SessionDto> {
+    return { user: req.user ? await this.auth.me(req.user.id) : null };
   }
 
   /** The signed-in user's profile and settings. */

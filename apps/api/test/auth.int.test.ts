@@ -136,6 +136,13 @@ describe('auth', () => {
     await user.patch('/api/auth/me', { email: 'x@example.com' }).expect(422);
   });
 
+  it('reports the session without failing when signed out', async () => {
+    await request(app.getHttpServer()).get('/api/auth/session').expect(200, { user: null });
+    const user = await signUp(app);
+    const res = await user.get('/api/auth/session').expect(200);
+    expect(res.body.user.email).toBe(user.email);
+  });
+
   it('serves the health check without a session', async () => {
     await request(app.getHttpServer())
       .get('/api/health')
