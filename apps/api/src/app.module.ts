@@ -5,6 +5,7 @@ import type { AppConfig } from './config/config.js';
 import { APP_CONFIG } from './config/tokens.js';
 import { DosesModule } from './doses/doses.module.js';
 import { HealthController } from './health/health.controller.js';
+import { InsightsModule } from './insights/insights.module.js';
 import { MedicationsModule } from './medications/medications.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { RefillsModule } from './refills/refills.module.js';
@@ -25,6 +26,7 @@ export class AppModule {
         SchedulesModule,
         DosesModule,
         RefillsModule,
+        InsightsModule,
       ],
       controllers: [HealthController],
       providers: [{ provide: APP_CONFIG, useValue: config }],

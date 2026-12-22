@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { assertAsNeededAllowed, checkAsNeeded } from './as-needed.js';
+import { assertAsNeededAllowed, checkAsNeeded, checkAsNeededInsert } from './as-needed.js';
 
 const t = (iso: string) => new Date(`2026-12-23T${iso}:00Z`);
 
@@ -82,5 +82,43 @@ describe('assertAsNeededAllowed', () => {
         details: expect.objectContaining({ nextAllowedAt: '2026-12-23T12:00:00.000Z' }),
       }),
     );
+  });
+});
+
+describe('checkAsNeededInsert', () => {
+  it('rejects a back-dated dose that would sit too close to a later dose', () => {
+    const check = checkAsNeededInsert({
+      maxPerDay: 4,
+      minHoursBetween: 4,
+      existing: [t('12:00')],
+      at: t('10:00'),
+    });
+    expect(check).toMatchObject({
+      allowed: false,
+      reason: 'AS_NEEDED_TOO_SOON',
+      nextAllowedAt: null,
+    });
+    expect(() => assertAsNeededAllowed(check)).toThrow(/logged later/);
+  });
+
+  it('rejects a back-dated dose that pushes a later 24-hour window over the maximum', () => {
+    const existing = [t('09:00'), t('15:00')];
+    const check = checkAsNeededInsert({
+      maxPerDay: 2,
+      minHoursBetween: 0,
+      existing,
+      at: new Date('2026-12-22T20:00:00Z'),
+    });
+    expect(check).toMatchObject({ allowed: false, reason: 'AS_NEEDED_DAILY_LIMIT' });
+  });
+
+  it('accepts a back-dated dose that fits around later ones', () => {
+    const check = checkAsNeededInsert({
+      maxPerDay: 4,
+      minHoursBetween: 4,
+      existing: [t('16:00')],
+      at: t('10:00'),
+    });
+    expect(check.allowed).toBe(true);
   });
 });

@@ -57,7 +57,14 @@ export function checkAsNeeded(args: {
 
 export function assertAsNeededAllowed(check: AsNeededCheck): void {
   if (check.allowed) return;
-  const when = check.nextAllowedAt!.toISOString();
+  if (check.nextAllowedAt === null) {
+    throw new DomainError(
+      check.reason ?? 'AS_NEEDED_TOO_SOON',
+      'This dose would break the limits for a dose logged later. Check the time.',
+      { takenInLast24h: check.takenInLast24h },
+    );
+  }
+  const when = check.nextAllowedAt.toISOString();
   if (check.reason === 'AS_NEEDED_DAILY_LIMIT') {
     throw new DomainError(
       'AS_NEEDED_DAILY_LIMIT',
@@ -69,4 +76,33 @@ export function assertAsNeededAllowed(check: AsNeededCheck): void {
     nextAllowedAt: when,
     takenInLast24h: check.takenInLast24h,
   });
+}
+
+/**
+ * Checks a new as-needed dose at `at` against the limits, including doses logged *after* it (a
+ * back-dated entry must not push a later dose over the limit either).
+ */
+export function checkAsNeededInsert(args: {
+  maxPerDay: number;
+  minHoursBetween: number;
+  existing: Date[];
+  at: Date;
+}): AsNeededCheck {
+  const own = checkAsNeeded({ ...args, takenTimes: args.existing });
+  if (!own.allowed) return own;
+  const at = args.at.getTime();
+  const later = args.existing.filter((t) => t.getTime() > at && t.getTime() <= at + DAY);
+  for (const dose of later) {
+    const others = [...args.existing.filter((t) => t !== dose), args.at];
+    const check = checkAsNeeded({ ...args, takenTimes: others, at: dose });
+    if (!check.allowed) {
+      return {
+        allowed: false,
+        takenInLast24h: own.takenInLast24h,
+        nextAllowedAt: null,
+        reason: check.reason,
+      };
+    }
+  }
+  return own;
 }
