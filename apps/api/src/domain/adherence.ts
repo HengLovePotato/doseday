@@ -86,12 +86,12 @@ export function slotKey(scheduleId: string, at: Date): string {
 }
 
 /** Status of each occurrence, matching logs by schedule and instant. */
-export function resolveSlots(
+export function resolveSlots<T extends LoggedSlot>(
   occurrences: Occurrence[],
-  logs: LoggedSlot[],
+  logs: T[],
   now: Date,
   graceMinutes: number,
-): Array<{ occurrence: Occurrence; status: SlotStatus; log: LoggedSlot | null }> {
+): Array<{ occurrence: Occurrence; status: SlotStatus; log: T | null }> {
   const byKey = new Map(logs.map((log) => [slotKey(log.scheduleId, log.scheduledFor), log]));
   return occurrences.map((occurrence) => {
     const log = byKey.get(slotKey(occurrence.scheduleId, occurrence.at)) ?? null;

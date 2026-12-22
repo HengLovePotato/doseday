@@ -3,6 +3,7 @@ import { ThrottlerModule } from '@nestjs/throttler';
 import { AuthModule } from './auth/auth.module.js';
 import type { AppConfig } from './config/config.js';
 import { APP_CONFIG } from './config/tokens.js';
+import { DosesModule } from './doses/doses.module.js';
 import { HealthController } from './health/health.controller.js';
 import { MedicationsModule } from './medications/medications.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
@@ -22,6 +23,7 @@ export class AppModule {
         AuthModule,
         MedicationsModule,
         SchedulesModule,
+        DosesModule,
         RefillsModule,
       ],
       controllers: [HealthController],
