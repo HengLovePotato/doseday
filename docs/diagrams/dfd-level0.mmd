@@ -1,0 +1,9 @@
+flowchart LR
+    person["Person taking medication"]
+    system(("0<br/>Doseday"))
+    pharmacy["Pharmacy / prescriber<br/>(outside the system)"]
+
+    person -- "account details, medications,<br/>schedules, take / skip / undo,<br/>as-needed doses, refills" --> system
+    system -- "today's doses and statuses,<br/>limit warnings, adherence,<br/>streaks, refill-by dates" --> person
+    person -. "reorders using<br/>refill-by date" .-> pharmacy
+    pharmacy -. "supplies stock,<br/>logged as a refill" .-> person

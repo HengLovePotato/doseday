@@ -1,0 +1,16 @@
+flowchart TB
+    person["<b>Person</b><br/><i>[Person]</i><br/>Takes medicines or supplements<br/>on a schedule; may care for someone"]
+    doseday["<b>Doseday</b><br/><i>[Software system]</i><br/>Schedules doses, records what was taken,<br/>reports adherence and forecasts refills"]
+    browser["<b>Web browser</b><br/><i>[External]</i><br/>Desktop or phone"]
+    pharmacy["<b>Pharmacy / prescriber</b><br/><i>[External, offline]</i><br/>Not integrated: the person reorders<br/>using Doseday's refill-by date"]
+
+    person -- "Uses" --> browser
+    browser -- "HTTPS (HTML, JSON API)" --> doseday
+    person -. "Reorders from" .-> pharmacy
+
+    classDef personNode fill:#08427b,stroke:#052e56,color:#fff
+    classDef systemNode fill:#1168bd,stroke:#0b4884,color:#fff
+    classDef externalNode fill:#999,stroke:#6b6b6b,color:#fff
+    class person personNode
+    class doseday systemNode
+    class browser,pharmacy externalNode

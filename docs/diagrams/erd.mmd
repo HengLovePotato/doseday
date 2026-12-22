@@ -1,0 +1,70 @@
+erDiagram
+    users ||--o{ sessions : "signs in with"
+    users ||--o{ medications : owns
+    users ||--o{ dose_logs : records
+    medications ||--o{ schedules : "is taken on"
+    medications ||--o{ dose_logs : "has doses"
+    medications ||--o{ refills : "is restocked by"
+    schedules |o--o{ dose_logs : "slot answered by"
+
+    users {
+        uuid id PK
+        text email UK "lower-case"
+        text password_hash "bcrypt"
+        text display_name
+        text timezone "IANA zone"
+        int grace_minutes "0-720"
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    sessions {
+        uuid id PK
+        uuid user_id FK
+        text token_hash UK "SHA-256 of token"
+        timestamptz expires_at
+        timestamptz last_used_at
+    }
+    medications {
+        uuid id PK
+        uuid user_id FK
+        text name "unique per user, any case"
+        text strength
+        medication_form form
+        text unit
+        decimal stock_quantity ">= 0"
+        int refill_lead_days "0-90"
+        text colour "#rrggbb"
+        timestamptz archived_at "null = active"
+    }
+    schedules {
+        uuid id PK
+        uuid medication_id FK
+        schedule_kind kind "DAILY WEEKLY INTERVAL AS_NEEDED"
+        text_array times "HH:MM"
+        int_array days_of_week "1-7"
+        int interval_days "2-365"
+        decimal dose_amount "> 0"
+        date start_date
+        date end_date "null = ongoing"
+        int max_per_day "AS_NEEDED"
+        decimal min_hours_between "AS_NEEDED"
+    }
+    dose_logs {
+        uuid id PK
+        uuid user_id FK
+        uuid medication_id FK
+        uuid schedule_id FK
+        timestamptz scheduled_for "null = as needed"
+        dose_status status "TAKEN SKIPPED"
+        timestamptz taken_at
+        decimal amount
+        decimal stock_deducted "for exact undo"
+        text note
+    }
+    refills {
+        uuid id PK
+        uuid medication_id FK
+        decimal quantity "> 0"
+        date refilled_on
+        text note
+    }

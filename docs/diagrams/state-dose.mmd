@@ -1,0 +1,28 @@
+stateDiagram-v2
+    direction LR
+    [*] --> Upcoming: slot generated<br/>from schedule
+    Upcoming --> Due: 60 min before
+    Due --> Missed: grace window ends
+
+    Upcoming --> Taken: take
+    Due --> Taken: take
+    Missed --> Taken: take (late)
+    Upcoming --> Skipped: skip
+    Due --> Skipped: skip
+    Missed --> Skipped: skip
+    Skipped --> Taken: take
+
+    state undone <<choice>>
+    Taken --> undone: undo<br/>(stock += deducted)
+    Skipped --> undone: undo
+    undone --> Upcoming: before window
+    undone --> Due: in window
+    undone --> Missed: after grace
+
+    note right of Taken
+        take deducts min(dose, stock).
+        Taken + take = 409 ALREADY_TAKEN,
+        Taken + skip = 409 UNDO_FIRST.
+        Shown as "taken late" after the
+        grace window. Frozen after 30 days.
+    end note

@@ -1,0 +1,32 @@
+sequenceDiagram
+    autonumber
+    actor U as Person
+    participant W as Web app
+    participant A as API (AuthController / AuthGuard)
+    participant D as PostgreSQL
+
+    U->>W: Open Doseday
+    W->>A: GET /api/auth/session
+    A-->>W: 200 { user: null }
+    W-->>U: Sign-in page
+    U->>W: Email + password
+    W->>A: POST /api/auth/login (rate limited)
+    A->>D: SELECT user by lower-case email
+    A->>A: bcrypt.compare (dummy hash if unknown email)
+    alt wrong email or password
+        A-->>W: 401 INVALID_CREDENTIALS
+        W-->>U: "Email or password is incorrect."
+    else valid
+        A->>A: token = 32 random bytes
+        A->>D: INSERT session (SHA-256(token), expires_at)
+        A-->>W: 200 user + Set-Cookie doseday_session (HttpOnly, SameSite=Lax)
+        W-->>U: Today screen
+    end
+    Note over W,A: Every later request carries the cookie (or Authorization: Bearer token)
+    W->>A: GET /api/today
+    A->>D: SELECT session by token hash, check expiry
+    A-->>W: 200 Today view
+    U->>W: Sign out
+    W->>A: POST /api/auth/logout
+    A->>D: DELETE session
+    A-->>W: 204 + cleared cookie

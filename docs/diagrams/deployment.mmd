@@ -1,0 +1,15 @@
+flowchart LR
+    subgraph client["Client device"]
+        browser["Browser<br/>(desktop or phone)"]
+    end
+
+    subgraph host["Docker host: docker compose"]
+        direction LR
+        nginx["<b>web</b> · nginx:1.29-alpine<br/>:80 static Vite build<br/>/api reverse proxy<br/>security headers"]
+        api["<b>api</b> · node:22-alpine (user node)<br/>entrypoint: migrate →<br/>seed if SEED_DEMO →<br/>node dist/main.js :3000"]
+        pg[("<b>db</b> · postgres:16-alpine<br/>:5432, volume db-data")]
+    end
+
+    browser -- "HTTP :8080<br/>(HTTPS via a TLS proxy<br/>in production)" --> nginx
+    nginx -- "/api/* → api:3000" --> api
+    api -- "TCP 5432" --> pg

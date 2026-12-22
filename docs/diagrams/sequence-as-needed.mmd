@@ -1,0 +1,26 @@
+sequenceDiagram
+    autonumber
+    actor U as Person
+    participant W as Web app
+    participant S as DosesService
+    participant R as checkAsNeededInsert
+    participant D as PostgreSQL
+
+    U->>W: "Log dose" on Paracetamol (max 4 in 24 h, 4 h apart)
+    W->>S: POST /api/doses/as-needed { scheduleId }
+    S->>D: BEGIN, load AS_NEEDED schedule, lock medication row
+    S->>D: taken doses within ±48 h
+    S->>R: limits for the new dose and for any later doses
+    alt within 4 h of the last dose
+        R-->>S: AS_NEEDED_TOO_SOON, nextAllowedAt
+        S-->>W: 409 with nextAllowedAt
+        W-->>U: "It is too soon since the last dose."
+    else 4 already in the last 24 h
+        R-->>S: AS_NEEDED_DAILY_LIMIT, nextAllowedAt
+        S-->>W: 409 with nextAllowedAt
+    else allowed
+        S->>D: INSERT dose_log (no slot), stock -= dose
+        S->>D: COMMIT
+        S-->>W: 201 dose log
+        W-->>U: "1 of 4 in the last 24 h", button disabled until next allowed time
+    end

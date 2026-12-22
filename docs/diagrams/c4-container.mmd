@@ -1,0 +1,21 @@
+flowchart TB
+    person["<b>Person</b><br/><i>[Person]</i>"]
+
+    subgraph boundary["Doseday (software system)"]
+        direction TB
+        web["<b>Web app</b><br/><i>[Container: React 19, Vite, TanStack Query,<br/>served by nginx]</i><br/>Screens for Today, medications,<br/>history, refills and settings"]
+        api["<b>API</b><br/><i>[Container: NestJS 12, Node 22]</i><br/>REST/JSON under /api, auth, validation,<br/>dose rules, adherence, forecasts"]
+        db[("<b>Database</b><br/><i>[Container: PostgreSQL 16]</i><br/>Users, sessions, medications,<br/>schedules, dose logs, refills")]
+    end
+
+    person -- "Uses<br/>HTTPS" --> web
+    web -- "fetch /api/*<br/>JSON + httpOnly session cookie<br/>(same origin via nginx proxy)" --> api
+    api -- "Prisma 7 Client over<br/>node-postgres (pg adapter)" --> db
+
+    classDef personNode fill:#08427b,stroke:#052e56,color:#fff
+    classDef containerNode fill:#438dd5,stroke:#2e6295,color:#fff
+    classDef dbNode fill:#438dd5,stroke:#2e6295,color:#fff
+    class person personNode
+    class web,api containerNode
+    class db dbNode
+    style boundary fill:#f7fbff,stroke:#1168bd,stroke-dasharray: 5 5

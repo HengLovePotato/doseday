@@ -1,0 +1,24 @@
+flowchart LR
+    web["Web app"]
+
+    subgraph api["API container (NestJS 12)"]
+        direction LR
+        guard["<b>AuthGuard</b> (global)<br/>cookie or Bearer token<br/>→ session → user"]
+        authC["AuthController"] --> authS["AuthService"]
+        medC["MedicationsController"] --> medS["MedicationsService"]
+        schC["SchedulesController"] --> schS["SchedulesService"]
+        doseC["DosesController<br/>(Today, slots, as-needed)"] --> doseS["DosesService"]
+        refC["RefillsController"] --> refS["RefillsService<br/>+ ForecastService"]
+        insC["InsightsController"] --> insS["InsightsService"]
+        domain["<b>Domain (pure TypeScript)</b><br/>schedule expansion<br/>dose state machine<br/>as-needed limits<br/>adherence and streaks<br/>refill forecast<br/>dates in the user's zone"]
+        prisma["<b>PrismaService</b><br/>Prisma Client<br/>+ pg adapter"]
+        errors["<b>AllExceptionsFilter</b><br/>+ ValidationPipe<br/>error envelope"]
+    end
+
+    db[("PostgreSQL")]
+
+    web --> guard
+    guard --> authC & medC & schC & doseC & refC & insC
+    medS & schS & doseS & refS & insS --> domain
+    authS & medS & schS & doseS & refS & insS --> prisma
+    prisma --> db

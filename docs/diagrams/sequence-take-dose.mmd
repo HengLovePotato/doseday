@@ -1,0 +1,30 @@
+sequenceDiagram
+    autonumber
+    actor U as Person
+    participant W as Web app
+    participant C as DosesController
+    participant S as DosesService
+    participant R as Domain rules
+    participant D as PostgreSQL
+
+    U->>W: Tap "Take" on 08:00 Metformin
+    W->>C: POST /api/doses/slot { scheduleId, scheduledFor, action: take }
+    C->>S: slotAction(user, dto)
+    S->>D: BEGIN, load schedule (owned by user, not archived)
+    S->>R: findOccurrence(schedule, scheduledFor, user zone)
+    alt not a real slot
+        S-->>W: 422 NOT_A_SLOT
+    end
+    S->>R: assertLoggable(slot date) (today back to 30 days)
+    S->>D: SELECT medication FOR UPDATE (serialises stock changes)
+    S->>D: SELECT existing log for (schedule, slot)
+    S->>R: transition(current, take)
+    alt already taken / skip after take
+        S-->>W: 409 ALREADY_TAKEN / UNDO_FIRST
+    end
+    S->>D: INSERT or UPDATE dose_log (TAKEN, taken_at, stock_deducted = min(dose, stock))
+    S->>D: UPDATE medication stock -= stock_deducted
+    S->>D: COMMIT
+    S-->>W: 200 slot { status: taken | taken_late }
+    W->>W: invalidate Today, medications, history, forecast
+    W-->>U: Card shows "Taken", ring and refill alerts update
