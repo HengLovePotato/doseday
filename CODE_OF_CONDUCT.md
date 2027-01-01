@@ -41,7 +41,7 @@ appropriate.
 This code applies in all project spaces and when someone officially represents the project in public.
 
 Report unacceptable behaviour privately to the maintainers through the contact listed on the
-[maintainer's GitHub profile](https://github.com/YOUR-USERNAME) or a private security advisory on
+[maintainer's GitHub profile](https://github.com/HengLovePotato) or a private security advisory on
 this repository. All reports are reviewed promptly and fairly, and the reporter's privacy is
 respected.
 

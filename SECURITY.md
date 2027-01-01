@@ -9,7 +9,7 @@
 ## Reporting a vulnerability
 
 Please **don't open a public issue** for security problems. Report them privately with a
-[GitHub security advisory](https://github.com/YOUR-USERNAME/doseday/security/advisories/new),
+[GitHub security advisory](https://github.com/HengLovePotato/doseday/security/advisories/new),
 including the steps to reproduce, the impact you expect and any suggested fix. You should get a reply
 within a week. Please give us a reasonable time to fix the issue before disclosing it.
 

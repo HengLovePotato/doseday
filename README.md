@@ -7,7 +7,7 @@
 **A medication and supplement schedule that keeps count: tick off each dose, see your adherence,
 stay inside as-needed limits and know when to reorder.**
 
-[![CI](https://github.com/YOUR-USERNAME/doseday/actions/workflows/ci.yml/badge.svg)](https://github.com/YOUR-USERNAME/doseday/actions/workflows/ci.yml)
+[![CI](https://github.com/HengLovePotato/doseday/actions/workflows/ci.yml/badge.svg)](https://github.com/HengLovePotato/doseday/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![TypeScript](https://img.shields.io/badge/TypeScript-6-3178c6?logo=typescript&logoColor=white)
 ![NestJS](https://img.shields.io/badge/NestJS-12-e0234e?logo=nestjs&logoColor=white)
@@ -105,7 +105,7 @@ for C4 diagrams, flows and trade-offs, and the [ADRs](docs/adr/README.md) for th
 ### With Docker (one command)
 
 ```bash
-git clone https://github.com/YOUR-USERNAME/doseday.git
+git clone https://github.com/HengLovePotato/doseday.git
 cd doseday
 docker compose up --build
 ```
